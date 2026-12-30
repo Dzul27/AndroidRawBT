@@ -7,6 +7,7 @@
     <string name="cancel">Batal</string>
     <string name="close">Tutup</string>
     <string name="back">Kembali</string>
+    <string name="copied">Disalin.</string>
     <string name="settings">Pengaturan</string>
     <string name="unnamed">(tanpa nama)</string>
     <string name="open_app_settings">Pengaturan aplikasi</string>
@@ -71,6 +72,20 @@
     <string name="pair_failed_body">%1$s\n\nPrinter sebelumnya tetap dipilih. Anda juga dapat memasangkan perangkat di pengaturan Bluetooth Android.</string>
     <string name="pair_failed_unknown">Kesalahan tidak diketahui.</string>
     <string name="pair_cancelled">Pemasangan dibatalkan.</string>
+
+    <!-- Diagnosa printer -->
+    <string name="diag_open">Tes berhasil tetapi kertas kosong? Diagnosa printer</string>
+    <string name="diag_title">Diagnosa printer</string>
+    <string name="diag_intro">Mencetak hingga %1$d struk tes bernomor, masing-masing dikirim dengan cara yang sedikit berbeda. Nomor yang keluar menunjukkan apa yang dibutuhkan printer Anda.\n\nPerlu sekitar 2 menit dan hingga 1 meter kertas. Pengaturan Anda tidak diubah.</string>
+    <string name="diag_start">Mulai</string>
+    <string name="diag_running">Mencetak tes %1$d dari %2$d… Pastikan printer menyala dan dekat.</string>
+    <string name="diag_done_title">Nomor mana yang keluar?</string>
+    <string name="diag_done_body">Centang semua nomor yang terbaca di kertas, lalu salin laporannya.</string>
+    <string name="diag_label">TES %1$d</string>
+    <string name="diag_sent">Data terkirim</string>
+    <string name="diag_send_failed">Tersambung, tetapi gagal mengirim</string>
+    <string name="diag_not_connected">Tidak dapat tersambung</string>
+    <string name="diag_copy">Salin laporan</string>
 
     <!-- Baris log dari UI -->
     <string name="log_bt_unsupported">Perangkat ini tidak memiliki Bluetooth.</string>

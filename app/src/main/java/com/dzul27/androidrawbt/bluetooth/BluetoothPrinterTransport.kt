@@ -5,6 +5,7 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
 import android.content.Context
+import android.os.SystemClock
 import com.dzul27.androidrawbt.R
 import com.dzul27.androidrawbt.core.ActivityLog
 import com.dzul27.androidrawbt.printing.PrinterTransport
@@ -15,6 +16,7 @@ import java.io.OutputStream
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -33,24 +35,68 @@ class BluetoothPrinterTransport(context: Context) : PrinterTransport {
                 cancelDiscovery()
                 val mode = SettingsRepository(context).current().btConnectMode
                 ActivityLog.info(context.getString(R.string.bt_log_connect_method, context.getString(labelRes(mode))))
+                val connectStart = SystemClock.elapsedRealtime()
                 val socket = connectWithRetry(device, mode)
+                val connectMs = SystemClock.elapsedRealtime() - connectStart
                 try {
                     // Cheap printers drop bytes that arrive right after the link opens.
                     delay(CONNECT_SETTLE_MS)
+                    val writeStart = SystemClock.elapsedRealtime()
                     try {
                         writePaced(socket.outputStream, bytes)
                     } catch (e: IOException) {
                         throw IOException(context.getString(R.string.bt_err_write, e.message ?: "IO"), e)
                     }
+                    val writeMs = SystemClock.elapsedRealtime() - writeStart
                     // Let the printer's hardware buffer drain before the link is torn down;
                     // closing early drops queued bytes and leaves the printer mid-sequence.
-                    delay(drainMillis(bytes.size))
+                    val drainMs = drainMillis(bytes.size)
+                    ActivityLog.info("Bluetooth: connected in $connectMs ms, sent in $writeMs ms, closing in $drainMs ms")
+                    delay(drainMs)
                 } finally {
                     closeQuietly(socket)
                 }
             } catch (e: SecurityException) {
                 throw IOException(context.getString(R.string.bt_err_permission), e)
             }
+        }
+    }
+
+    /** Sends one diagnostic [probe] with a single connection attempt; failures are part of the result. */
+    suspend fun probe(mac: String, probe: Probe): ProbeResult = withContext(Dispatchers.IO) {
+        var result = ProbeResult(probe.number, probe.factor, probe.payload.size)
+        var socket: BluetoothSocket? = null
+        try {
+            val device = resolveDevice(mac)
+            cancelDiscovery()
+            val connectStart = SystemClock.elapsedRealtime()
+            socket = when (probe.link) {
+                ProbeLink.STANDARD -> createSocket(device, BtConnectMode.STANDARD)
+                ProbeLink.INSECURE -> createSocket(device, BtConnectMode.INSECURE)
+                ProbeLink.CHANNEL_1 -> createSocket(device, BtConnectMode.CHANNEL_1)
+                ProbeLink.CHANNEL_2 -> createChannelSocket(device, 2)
+            }
+            socket.connect()
+            result = result.copy(connectMs = SystemClock.elapsedRealtime() - connectStart)
+            // connect() blocks and cannot be cancelled; do not print if the user cancelled meanwhile.
+            ensureActive()
+            delay(probe.settleMs)
+            val writeStart = SystemClock.elapsedRealtime()
+            if (probe.paced) {
+                writePaced(socket.outputStream, probe.payload)
+            } else {
+                socket.outputStream.write(probe.payload)
+                socket.outputStream.flush()
+            }
+            result = result.copy(writeMs = SystemClock.elapsedRealtime() - writeStart)
+            delay(probe.drainMs)
+            result.copy(receivedBytes = socket.inputStream.available())
+        } catch (e: IOException) {
+            result.copy(error = describe(e))
+        } catch (e: SecurityException) {
+            result.copy(error = describe(e))
+        } finally {
+            socket?.let { closeQuietly(it) }
         }
     }
 
@@ -96,6 +142,7 @@ class BluetoothPrinterTransport(context: Context) : PrinterTransport {
                 return socket
             } catch (e: IOException) {
                 socket?.let { closeQuietly(it) }
+                ActivityLog.warn("Bluetooth: attempt $attempt failed: ${describe(e)}")
                 if (attempt == MAX_ATTEMPTS) {
                     throw IOException(context.getString(R.string.bt_err_unreachable), e)
                 }
@@ -109,15 +156,19 @@ class BluetoothPrinterTransport(context: Context) : PrinterTransport {
     private fun createSocket(device: BluetoothDevice, mode: BtConnectMode): BluetoothSocket = when (mode) {
         BtConnectMode.STANDARD -> device.createRfcommSocketToServiceRecord(SPP_UUID)
         BtConnectMode.INSECURE -> device.createInsecureRfcommSocketToServiceRecord(SPP_UUID)
-        BtConnectMode.CHANNEL_1 -> try {
-            device.javaClass.getMethod("createRfcommSocket", Int::class.javaPrimitiveType)
-                .invoke(device, 1) as BluetoothSocket
-        } catch (e: ReflectiveOperationException) {
-            throw IOException(context.getString(R.string.bt_err_channel_unsupported), e)
-        } catch (e: ClassCastException) {
-            throw IOException(context.getString(R.string.bt_err_channel_unsupported), e)
-        }
+        BtConnectMode.CHANNEL_1 -> createChannelSocket(device, 1)
     }
+
+    private fun createChannelSocket(device: BluetoothDevice, channel: Int): BluetoothSocket = try {
+        device.javaClass.getMethod("createRfcommSocket", Int::class.javaPrimitiveType)
+            .invoke(device, channel) as BluetoothSocket
+    } catch (e: ReflectiveOperationException) {
+        throw IOException(context.getString(R.string.bt_err_channel_unsupported), e)
+    } catch (e: ClassCastException) {
+        throw IOException(context.getString(R.string.bt_err_channel_unsupported), e)
+    }
+
+    private fun describe(e: Exception): String = "${e.javaClass.simpleName}: ${e.message}"
 
     private fun closeQuietly(socket: BluetoothSocket) {
         try {

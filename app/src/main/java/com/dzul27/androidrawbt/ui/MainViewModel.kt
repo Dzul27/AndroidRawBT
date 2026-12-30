@@ -6,7 +6,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.dzul27.androidrawbt.R
 import com.dzul27.androidrawbt.bluetooth.BluetoothDevices
+import com.dzul27.androidrawbt.bluetooth.DiagnosticsRun
 import com.dzul27.androidrawbt.bluetooth.PrinterDevice
+import com.dzul27.androidrawbt.bluetooth.PrinterDiagnostics
 import com.dzul27.androidrawbt.bluetooth.TestPrint
 import com.dzul27.androidrawbt.core.ActivityLog
 import com.dzul27.androidrawbt.core.LogLine
@@ -33,6 +35,7 @@ enum class GatedAction(val discovery: Boolean) {
     Refresh(false),
     Scan(true),
     Test(false),
+    Diagnose(false),
     Start(false),
 }
 
@@ -42,6 +45,15 @@ sealed interface ScanDialog {
     data class ConfirmPair(val device: PrinterDevice) : ScanDialog
     data class Pairing(val device: PrinterDevice) : ScanDialog
     data class PairFailed(val device: PrinterDevice, val reason: String) : ScanDialog
+}
+
+/** Printer diagnostics dialog states. */
+sealed interface DiagnosticsDialog {
+    data object Intro : DiagnosticsDialog
+    data class Running(val number: Int) : DiagnosticsDialog
+
+    /** [printed] holds the probe numbers the user saw on paper. */
+    data class Done(val run: DiagnosticsRun, val printed: Set<Int> = emptySet()) : DiagnosticsDialog
 }
 
 data class MainUiState(
@@ -57,6 +69,7 @@ data class MainUiState(
     val testRunning: Boolean,
     val starting: Boolean,
     val scan: ScanDialog?,
+    val diagnostics: DiagnosticsDialog?,
     val failureDialog: ServiceStatus.Failed?,
     val log: List<LogLine>,
 ) {
@@ -84,6 +97,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val testRunning: Boolean = false,
         val starting: Boolean = false,
         val scan: ScanDialog? = null,
+        val diagnostics: DiagnosticsDialog? = null,
         val failureDialog: ServiceStatus.Failed? = null,
     )
 
@@ -93,6 +107,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private var scanJob: Job? = null
     private var pairJob: Job? = null
+    private var diagnosticsJob: Job? = null
     private var startingJob: Job? = null
     private var found: List<PrinterDevice> = emptyList()
     private var printerBeforeScan: String? = null
@@ -120,6 +135,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             testRunning = l.testRunning,
             starting = l.starting,
             scan = l.scan,
+            diagnostics = l.diagnostics,
             failureDialog = l.failureDialog,
             log = log,
         )
@@ -185,6 +201,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             GatedAction.Refresh -> refreshDevices()
             GatedAction.Scan -> startScan()
             GatedAction.Test -> testConnection()
+            GatedAction.Diagnose -> openDiagnostics()
             GatedAction.Start -> startService()
         }
     }
@@ -268,19 +285,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // --- Test Connection ---------------------------------------------------------------------
 
-    fun testConnection() {
-        val s = settings.value ?: return
+    /** Logs the reason and returns false when no print can be attempted right now. */
+    private fun canPrint(): Boolean {
+        val s = settings.value ?: return false
         val l = local.value
-        if (l.testRunning) return
         if (!isPrinterReady(s.printerMac, l.devices, l.btSupported && l.connectGranted && l.btOn)) {
             ActivityLog.warn(str(R.string.log_no_printer))
-            return
+            return false
         }
         if (!bluetooth.isBluetoothOn()) {
             refreshEnvironment()
             ActivityLog.error(str(R.string.log_bt_off))
-            return
+            return false
         }
+        return true
+    }
+
+    fun testConnection() {
+        if (local.value.testRunning || !canPrint()) return
         local.update { it.copy(testRunning = true) }
         viewModelScope.launch {
             try {
@@ -291,6 +313,43 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 local.update { it.copy(testRunning = false) }
             }
         }
+    }
+
+    // --- Printer diagnostics -----------------------------------------------------------------
+
+    private fun openDiagnostics() {
+        if (canPrint()) local.update { it.copy(diagnostics = DiagnosticsDialog.Intro) }
+    }
+
+    fun runDiagnostics() {
+        val s = settings.value ?: return
+        val mac = s.printerMac ?: return
+        local.update { it.copy(diagnostics = DiagnosticsDialog.Running(1)) }
+        diagnosticsJob = viewModelScope.launch {
+            val run = PrinterDiagnostics.run(
+                context = appContext,
+                mac = mac,
+                settings = s,
+                label = { str(R.string.diag_label, it) },
+                onStart = { probe ->
+                    local.update { it.copy(diagnostics = DiagnosticsDialog.Running(probe.number)) }
+                },
+            )
+            local.update { it.copy(diagnostics = DiagnosticsDialog.Done(run)) }
+        }
+    }
+
+    fun setProbePrinted(number: Int, printed: Boolean) {
+        local.update { l ->
+            val done = l.diagnostics as? DiagnosticsDialog.Done ?: return@update l
+            l.copy(diagnostics = done.copy(printed = if (printed) done.printed + number else done.printed - number))
+        }
+    }
+
+    /** Closes the dialog in any state; a running diagnosis stops after the current connection attempt. */
+    fun closeDiagnostics() {
+        diagnosticsJob?.cancel()
+        local.update { it.copy(diagnostics = null) }
     }
 
     // --- Scan & Pair -------------------------------------------------------------------------

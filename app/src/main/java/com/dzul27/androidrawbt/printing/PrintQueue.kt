@@ -42,6 +42,9 @@ object PrintQueue {
         macProvider = provider
     }
 
+    /** Runs [block] with the printer to itself; queued jobs wait until it returns. */
+    suspend fun <T> exclusive(block: suspend () -> T): T = mutex.withLock { block() }
+
     suspend fun submit(bytes: ByteArray, source: String): PrintResult {
         if (bytes.isEmpty()) return PrintResult.Failure("Empty payload")
         ActivityLog.info("Job from $source queued (${bytes.size} bytes)")

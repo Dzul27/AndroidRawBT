@@ -6,12 +6,13 @@
 
 Ini pendamping Android dari [WinRawBT](https://github.com/Dzul27/WinRawBT) dengan **API lokal yang sama**, sehingga satu skrip POS berjalan di kedua platform. Tidak berafiliasi dengan proyek RawBT.
 
-> **Status: beta (v0.1.4-beta).** Perilaku pada printer asli dan Chrome untuk Android masih menunggu verifikasi di perangkat. WinRawBT baru mengonfirmasi printer EPPOS 58 mm.
+> **Status: beta (v0.1.5-beta).** Printer yang sudah lancar: EPPOS PLUS 58 dan EPPOS EP58M (keduanya 58 mm). Masalah yang diketahui: Blueprint BP-ECO 80D tersambung tetapi tidak mencetak. Merek lain dan printer 80 mm belum diuji.
 
 ## Fitur
 
 - Menampilkan perangkat Bluetooth yang sudah dipasangkan, atau memindai (~12 dtk) dan memasangkan perangkat baru lewat dialog pairing sistem Android (aplikasi tidak menebak PIN).
 - Tombol Test Connection mencetak struk diagnostik.
+- Diagnosa printer mencetak struk tes bernomor yang masing-masing dikirim dengan cara berbeda, lalu menyalin laporan untuk printer yang tersambung tetapi kertasnya kosong.
 - HTTP `POST`, WebSocket, dan deep link `rawbt:` lokal, semuanya lewat satu antrean FIFO berurutan.
 - Menerima byte mentah, Base64, `rawbt:base64,...` / `intent:base64,...`, `data:` URI, pembungkus JSON, form URL-encoded/multipart, teks hex.
 - RFCOMM connect-on-demand: socket dibuka per job, satu kali coba ulang, tulis per chunk (128 byte, jeda 15 ms), jeda drain sesuai ukuran (3,8-10 dtk), lalu ditutup.
@@ -110,7 +111,7 @@ Server hanya mengikat `127.0.0.1`, tetapi **loopback berlaku untuk seluruh peran
 | Tidak ada baris log, POS tidak bisa mencetak | Chrome Local Network Access ditolak; izinkan kembali di pengaturan situs. |
 | `[WARN] Rejected request from origin "..."` (403) | Tambahkan origin ke `AllowedOrigins` atau aktifkan `AllowAnyOrigin` di Pengaturan. |
 | Tautan `rawbt:` tidak mencetak | Payload tidak valid; toast dan entri log ditampilkan. |
-| Tercatat sudah dicetak tetapi kertas kosong | Sebagian printer tidak cocok dengan cara sambung Bluetooth standar. Di Pengaturan → Cara sambung Bluetooth, coba Alternatif 1 (insecure) atau Alternatif 2 (kanal 1), lalu jalankan Tes Koneksi. Log menampilkan cara yang dipakai tiap job. |
+| Tercatat sudah dicetak tetapi kertas kosong | Sebagian printer tidak cocok dengan cara sambung Bluetooth standar. Di Pengaturan → Cara sambung Bluetooth, coba Alternatif 1 (insecure) atau Alternatif 2 (kanal 1), lalu jalankan Tes Koneksi. Log menampilkan cara yang dipakai tiap job. Jika semua gagal, hentikan layanan, ketuk **Diagnosa printer** di layar utama, centang nomor yang keluar, lalu lampirkan laporannya ke isu *Printer compatibility report*. |
 
 ## Build dari source
 
@@ -127,7 +128,7 @@ Lihat [docs/BUILD.md](docs/BUILD.md).
 | Lebar kertas | struk uji 58 / 80 mm | struk uji 58 / 80 mm |
 | Auto-start | bersama Windows | saat boot / saat aplikasi dibuka |
 | Bahasa | EN, ID | EN, ID |
-| Printer terkonfirmasi | EPPOS 58 mm | belum ada (menunggu verifikasi di perangkat) |
+| Printer terkonfirmasi | EPPOS 58 mm | EPPOS PLUS 58, EPPOS EP58M |
 
 Di luar cakupan: printer BLE, rasterisasi gambar/HTML, routing multi-printer, printer USB dan Wi-Fi, autentikasi token.
 

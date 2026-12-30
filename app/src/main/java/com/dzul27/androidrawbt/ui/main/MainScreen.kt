@@ -234,6 +234,7 @@ fun MainScreen(
             )
         }
         ScanDialogHost(ui.scan, vm)
+        DiagnosticsDialogHost(ui.diagnostics, vm)
     }
 }
 
@@ -337,6 +338,11 @@ private fun Controls(
             }
         }
     }
+
+    TextButton(
+        onClick = { onAction(GatedAction.Diagnose) },
+        enabled = !ui.running && !ui.starting && !ui.testRunning && ui.printerReady,
+    ) { Text(stringResource(R.string.diag_open)) }
 
     SwitchRow(stringResource(R.string.start_on_boot), ui.settings.startOnBoot, vm::setStartOnBoot)
     SwitchRow(stringResource(R.string.start_on_app_open), ui.settings.startOnAppOpen, vm::setStartOnAppOpen)

@@ -7,6 +7,7 @@
     <string name="cancel">Cancel</string>
     <string name="close">Close</string>
     <string name="back">Back</string>
+    <string name="copied">Copied.</string>
     <string name="settings">Settings</string>
     <string name="unnamed">(unnamed)</string>
     <string name="open_app_settings">App settings</string>
@@ -71,6 +72,20 @@
     <string name="pair_failed_body">%1$s\n\nThe previous printer is still selected. You can also pair the device in the Android Bluetooth settings.</string>
     <string name="pair_failed_unknown">Unknown error.</string>
     <string name="pair_cancelled">Pairing was cancelled.</string>
+
+    <!-- Printer diagnostics -->
+    <string name="diag_open">Test prints but paper stays blank? Diagnose printer</string>
+    <string name="diag_title">Diagnose printer</string>
+    <string name="diag_intro">Prints up to %1$d numbered test receipts, each sent in a slightly different way. The numbers that come out show what your printer needs.\n\nThis takes about 2 minutes and up to 1 meter of paper. Your settings are not changed.</string>
+    <string name="diag_start">Start</string>
+    <string name="diag_running">Printing test %1$d of %2$d… Keep the printer on and nearby.</string>
+    <string name="diag_done_title">Which numbers came out?</string>
+    <string name="diag_done_body">Tick every number you can read on the paper, then copy the report.</string>
+    <string name="diag_label">TEST %1$d</string>
+    <string name="diag_sent">Data sent</string>
+    <string name="diag_send_failed">Connected, but sending failed</string>
+    <string name="diag_not_connected">Could not connect</string>
+    <string name="diag_copy">Copy report</string>
 
     <!-- Log lines written by the UI -->
     <string name="log_bt_unsupported">This device has no Bluetooth.</string>

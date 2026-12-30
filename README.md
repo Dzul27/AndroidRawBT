@@ -6,12 +6,13 @@
 
 It is the Android companion of [WinRawBT](https://github.com/Dzul27/WinRawBT) and exposes the **same local print API**, so one POS script works on both platforms. Not affiliated with or endorsed by the RawBT project.
 
-> **Status: beta (v0.1.4-beta).** Behaviour on real printers and on Chrome for Android is pending on-device verification. WinRawBT has only confirmed an EPPOS 58 mm printer so far.
+> **Status: beta (v0.1.5-beta).** Working printers so far: EPPOS PLUS 58 and EPPOS EP58M (both 58 mm). Known problem: Blueprint BP-ECO 80D connects but does not print. Other brands and 80 mm printers are untested.
 
 ## Features
 
 - Lists paired Bluetooth devices, or scans (~12 s) and pairs new ones through the Android system pairing dialog (the app never guesses a PIN).
 - Test Connection prints a diagnostic receipt.
+- Diagnose printer prints numbered test receipts, each sent differently, and copies a report for printers that connect but stay blank.
 - Local HTTP `POST`, WebSocket and `rawbt:` deep link, all through one serialized FIFO queue.
 - Accepts raw bytes, Base64, `rawbt:base64,...` / `intent:base64,...` bodies, `data:` URIs, JSON wrappers, URL-encoded/multipart forms, hex text.
 - Connect-on-demand RFCOMM: socket opened per job, one retry, chunked writes (128 bytes, 15 ms pause), size-scaled drain (3.8-10 s), then closed.
@@ -114,7 +115,7 @@ The server binds to `127.0.0.1` only, but **loopback is device-wide: any other a
 | No log line, POS cannot print | Chrome Local Network Access was denied; re-allow it in site settings. |
 | `[WARN] Rejected request from origin "..."` (403) | Add the origin to `AllowedOrigins` or enable `AllowAnyOrigin` in Settings. |
 | `rawbt:` link prints nothing | Invalid payload; a toast and log entry are shown. |
-| Logged as printed but nothing prints | Some printers ignore the standard Bluetooth connection. In Settings → Bluetooth connection method, try Alternative 1 (insecure) or Alternative 2 (channel 1), then run Test Connection. The log shows which method each job used. |
+| Logged as printed but nothing prints | Some printers ignore the standard Bluetooth connection. In Settings → Bluetooth connection method, try Alternative 1 (insecure) or Alternative 2 (channel 1), then run Test Connection. The log shows which method each job used. If none works, stop the service, tap **Diagnose printer** on the main screen, tick the numbers that came out and attach the copied report to a *Printer compatibility report* issue. |
 
 ## Build from source
 
@@ -131,7 +132,7 @@ See [docs/BUILD.md](docs/BUILD.md).
 | Paper width | 58 / 80 mm test receipt | 58 / 80 mm test receipt |
 | Auto-start | with Windows | on boot / on app open |
 | Languages | EN, ID | EN, ID |
-| Confirmed printers | EPPOS 58 mm | none yet (pending on-device verification) |
+| Confirmed printers | EPPOS 58 mm | EPPOS PLUS 58, EPPOS EP58M |
 
 Out of scope: BLE printers, image/HTML rasterizing, multi-printer routing, USB and Wi-Fi printers, token authentication.
 

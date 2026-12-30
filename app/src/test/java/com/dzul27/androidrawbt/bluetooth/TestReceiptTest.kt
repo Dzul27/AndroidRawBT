@@ -10,6 +10,16 @@ class TestReceiptTest {
 
     private fun text(bytes: ByteArray) = String(bytes, Charsets.ISO_8859_1)
 
+    /** The receipt known to print on the confirmed EPPOS printers must stay byte-identical. */
+    @Test
+    fun defaultReceiptBytes() {
+        val rule = "-".repeat(32)
+        val expected = "\u001B@\u001Ba\u0001\u001BE\u0001AndroidRawBT\nBluetooth Print Bridge\n\u001BE\u0000" +
+            "$rule\nTEST CONNECTION\nSTATUS: CONNECTED\n$rule\n\u001Ba\u0000" +
+            "MAC  : $mac\nTime : $ts\n\n\n\n\u001DVB\u0000"
+        assertEquals(expected, text(TestReceipt.build(mac, 58, ts)))
+    }
+
     @Test
     fun startsWithInitAndEndsWithCut() {
         val b = TestReceipt.build(mac, 58, ts)

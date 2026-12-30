@@ -86,6 +86,24 @@ class BluetoothDevices(context: Context) {
         }
     }
 
+    /** Bluetooth type, device class and cached service UUIDs of a paired printer. */
+    fun describe(mac: String): PrinterInfo = try {
+        val device = adapter?.getRemoteDevice(mac)
+        PrinterInfo(
+            name = device?.name,
+            type = when (device?.type) {
+                BluetoothDevice.DEVICE_TYPE_CLASSIC -> "classic"
+                BluetoothDevice.DEVICE_TYPE_LE -> "BLE only"
+                BluetoothDevice.DEVICE_TYPE_DUAL -> "dual (classic + BLE)"
+                else -> "unknown"
+            },
+            deviceClass = device?.bluetoothClass?.let { "0x%04X".format(it.deviceClass) } ?: "unknown",
+            services = device?.uuids.orEmpty().map { it.toString() },
+        )
+    } catch (ignored: SecurityException) {
+        PrinterInfo(null, "permission missing", "unknown", emptyList())
+    }
+
     /**
      * Discovery scan. Emits bonded devices first, then each newly found device once (deduped by
      * MAC). Completes after [durationMs] or when the system reports discovery finished; discovery

@@ -4,6 +4,12 @@ All notable changes to AndroidRawBT. Format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.1.5-beta]
+
+### Added
+- "Diagnose printer" on the main screen, for printers that connect but leave the paper blank: prints up to 13 numbered test receipts, each sent in a different way, then lets you tick the numbers that came out and copy a report. The report masks the printer address and contains no print job content.
+- Activity log shows the original Android error for every failed connection attempt, and the connect, send and wait times of each job.
+
 ## [0.1.4-beta]
 
 ### Fixed

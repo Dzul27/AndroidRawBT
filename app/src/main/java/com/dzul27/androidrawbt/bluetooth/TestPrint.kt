@@ -11,7 +11,7 @@ import java.time.format.DateTimeFormatter
 
 /** Test Connection: prints the diagnostic receipt on the selected printer through the shared queue. */
 object TestPrint {
-    private val timestampFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+    internal val timestampFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
     suspend fun run(context: Context): PrintResult {
         val app = context.applicationContext
